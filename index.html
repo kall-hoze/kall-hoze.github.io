@@ -84,6 +84,23 @@ body, .topline, .fsmenu, .cart-panel, .card, .banner-item, .banner-cap, .soon-ba
   .cart-total { font-weight: bold; margin: 14px 0; }
   .checkout-note { font-size: 14px; color: var(--muted); margin-top: 10px; }
   .closebtn { position: absolute; top: 12px; right: 12px; border: none; background: none; font-size: 20px; cursor: pointer; }
+
+  .profile-panel { position: fixed; top: 0; right: 0; width: min(390px, 94%); height: 100%; background: var(--paper); color: var(--ink); border-left: 2px solid var(--ink); padding: 24px; transform: translateX(110%); transition: transform .25s; overflow-y: auto; z-index: 25; }
+  .profile-panel.open { transform: translateX(0); }
+  .profile-panel h3 { margin: 12px 0 18px; text-transform: uppercase; letter-spacing: .08em; }
+  .profile-panel h4 { margin: 22px 0 8px; text-transform: uppercase; letter-spacing: .06em; }
+  .profile-panel label { display: block; margin: 12px 0 5px; font-size: 13px; font-weight: bold; text-transform: uppercase; }
+  .profile-panel input { width: 100%; padding: 10px 12px; border: 2px solid var(--ink); background: var(--paper); color: inherit; font: inherit; }
+  .profile-panel .btn { width: 100%; margin-top: 14px; }
+  .profile-switch { display: flex; gap: 8px; margin-bottom: 14px; }
+  .profile-switch button { flex: 1; padding: 9px; border: 2px solid var(--ink); background: var(--paper); color: inherit; font-weight: bold; cursor: pointer; }
+  .profile-switch button.active { background: var(--ink); color: var(--paper); }
+  .profile-error { min-height: 20px; color: #b00020; font-size: 13px; margin-top: 10px; }
+  .profile-muted { color: var(--muted); font-size: 14px; }
+  .profile-order { border: 2px solid var(--ink); padding: 12px; margin: 10px 0; }
+  .profile-order strong { display: block; margin-bottom: 5px; }
+  .profile-order ul { padding-left: 18px; margin: 8px 0; }
+
   #toast { position: fixed; bottom: 20px; left: 50%; transform: translate(-50%, 80px); background: var(--ink); color: var(--paper); padding: 10px 18px; font-size: 14px; transition: transform .3s; z-index: 30; }
   #toast.show { transform: translate(-50%, 0); }
   .reveal { opacity: 0; transform: translateY(14px); transition: opacity .5s, transform .5s; }
@@ -117,7 +134,7 @@ body, .topline, .fsmenu, .cart-panel, .card, .banner-item, .banner-cap, .soon-ba
       <button id="searchBtn" aria-label="Поиск">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10.5" cy="10.5" r="6.5"/><line x1="15.5" y1="15.5" x2="21" y2="21"/></svg>
       </button>
-      <button aria-label="Профиль" onclick="toast('Профили скоро появятся — сайт в бете. Следи за дропами!')">
+      <button id="profileBtn" aria-label="Профиль">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-5 8-5s6.5 1 8 5"/></svg>
       </button>
       <button id="cartBtn" aria-label="Корзина">
@@ -200,6 +217,45 @@ body, .topline, .fsmenu, .cart-panel, .card, .banner-item, .banner-cap, .soon-ba
   </div>
   <p class="beta">KALL-HOZE © beta version</p>
 </footer>
+
+
+<aside class="profile-panel" id="profilePanel" aria-label="Профиль">
+  <button class="closebtn" onclick="closeProfile()" aria-label="Закрыть">×</button>
+  <div id="profileGuest">
+    <h3>Профиль покупателя</h3>
+    <div class="profile-switch">
+      <button id="loginTab" class="active" type="button">Войти</button>
+      <button id="registerTab" type="button">Регистрация</button>
+    </div>
+    <form id="loginForm">
+      <label for="loginEmail">Электронная почта</label>
+      <input id="loginEmail" type="email" autocomplete="email" required>
+      <label for="loginPassword">Пароль</label>
+      <input id="loginPassword" type="password" autocomplete="current-password" required>
+      <button class="btn" type="submit">Войти</button>
+    </form>
+    <form id="registerForm" hidden>
+      <label for="registerName">Имя</label>
+      <input id="registerName" type="text" autocomplete="name" minlength="2" required>
+      <label for="registerEmail">Электронная почта</label>
+      <input id="registerEmail" type="email" autocomplete="email" required>
+      <label for="registerPassword">Пароль</label>
+      <input id="registerPassword" type="password" autocomplete="new-password" minlength="6" required>
+      <label for="registerPassword2">Повторите пароль</label>
+      <input id="registerPassword2" type="password" autocomplete="new-password" minlength="6" required>
+      <button class="btn" type="submit">Создать профиль</button>
+    </form>
+    <p class="profile-error" id="profileError" role="alert"></p>
+    <p class="profile-muted">Профиль сохраняется в этом браузере и помогает быстро оформлять повторные заказы.</p>
+  </div>
+  <div id="profileMember" hidden>
+    <h3 id="profileGreeting">Мой профиль</h3>
+    <p class="profile-muted" id="profileEmail"></p>
+    <h4>История заказов</h4>
+    <div id="profileOrders"></div>
+    <button class="btn" id="logoutBtn" type="button">Выйти</button>
+  </div>
+</aside>
 
 <aside class="cart-panel" id="cartPanel" aria-label="Корзина">
   <button class="closebtn" onclick="closeCart()" aria-label="Закрыть">×</button>
@@ -339,6 +395,107 @@ body, .topline, .fsmenu, .cart-panel, .card, .banner-item, .banner-cap, .soon-ba
     });
   }, { threshold: 0.15 });
   document.querySelectorAll('.reveal').forEach(function (el) { io.observe(el); });
+
+
+  /* Покупательские профили */
+  var profilePanel = document.getElementById('profilePanel');
+  var profileGuest = document.getElementById('profileGuest');
+  var profileMember = document.getElementById('profileMember');
+  var profileError = document.getElementById('profileError');
+  var loginForm = document.getElementById('loginForm');
+  var registerForm = document.getElementById('registerForm');
+  var loginTab = document.getElementById('loginTab');
+  var registerTab = document.getElementById('registerTab');
+
+  function profileUsers() {
+    try { return JSON.parse(localStorage.getItem('kh-users') || '[]'); } catch (e) { return []; }
+  }
+  function saveProfileUsers(users) { localStorage.setItem('kh-users', JSON.stringify(users)); }
+  function currentProfile() {
+    var email = localStorage.getItem('kh-session');
+    return email ? profileUsers().find(function (u) { return u.email === email; }) : null;
+  }
+  async function profileHash(value) {
+    var data = new TextEncoder().encode(value);
+    var digest = await crypto.subtle.digest('SHA-256', data);
+    return Array.from(new Uint8Array(digest)).map(function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+  }
+  function openProfile() {
+    profilePanel.classList.add('open');
+    renderProfile();
+  }
+  function closeProfile() { profilePanel.classList.remove('open'); }
+  function showProfileError(message) { profileError.textContent = message || ''; }
+  function switchProfileTab(mode) {
+    var login = mode === 'login';
+    loginTab.classList.toggle('active', login);
+    registerTab.classList.toggle('active', !login);
+    loginForm.hidden = !login;
+    registerForm.hidden = login;
+    showProfileError('');
+  }
+  function renderProfile() {
+    var user = currentProfile();
+    profileGuest.hidden = !!user;
+    profileMember.hidden = !user;
+    if (!user) return;
+    document.getElementById('profileGreeting').textContent = 'Привет, ' + user.name;
+    document.getElementById('profileEmail').textContent = user.email;
+    var box = document.getElementById('profileOrders');
+    box.textContent = '';
+    if (!user.orders || !user.orders.length) {
+      var empty = document.createElement('p'); empty.className = 'profile-muted'; empty.textContent = 'Заказов пока нет.'; box.appendChild(empty); return;
+    }
+    user.orders.slice().reverse().forEach(function (order) {
+      var item = document.createElement('div'); item.className = 'profile-order';
+      var title = document.createElement('strong'); title.textContent = 'Заказ от ' + order.date;
+      item.appendChild(title);
+      var list = document.createElement('ul');
+      order.items.forEach(function (product) { var li = document.createElement('li'); li.textContent = product.name + ' × ' + product.qty; list.appendChild(li); });
+      item.appendChild(list);
+      var total = document.createElement('span'); total.textContent = 'Итого: ' + order.total.toLocaleString('ru-RU') + ' ₽'; item.appendChild(total);
+      box.appendChild(item);
+    });
+  }
+  document.getElementById('profileBtn').addEventListener('click', openProfile);
+  loginTab.addEventListener('click', function () { switchProfileTab('login'); });
+  registerTab.addEventListener('click', function () { switchProfileTab('register'); });
+  document.getElementById('logoutBtn').addEventListener('click', function () { localStorage.removeItem('kh-session'); renderProfile(); toast('Вы вышли из профиля'); });
+  loginForm.addEventListener('submit', async function (event) {
+    event.preventDefault(); showProfileError('');
+    var email = document.getElementById('loginEmail').value.trim().toLowerCase();
+    var password = await profileHash(document.getElementById('loginPassword').value);
+    var user = profileUsers().find(function (u) { return u.email === email && u.password === password; });
+    if (!user) { showProfileError('Неверная почта или пароль.'); return; }
+    localStorage.setItem('kh-session', email); loginForm.reset(); renderProfile(); toast('Вы вошли в профиль');
+  });
+  registerForm.addEventListener('submit', async function (event) {
+    event.preventDefault(); showProfileError('');
+    var name = document.getElementById('registerName').value.trim();
+    var email = document.getElementById('registerEmail').value.trim().toLowerCase();
+    var first = document.getElementById('registerPassword').value;
+    var second = document.getElementById('registerPassword2').value;
+    var users = profileUsers();
+    if (users.some(function (u) { return u.email === email; })) { showProfileError('Профиль с такой почтой уже существует.'); return; }
+    if (first !== second) { showProfileError('Пароли не совпадают.'); return; }
+    users.push({ name: name, email: email, password: await profileHash(first), orders: [] });
+    saveProfileUsers(users); localStorage.setItem('kh-session', email); registerForm.reset(); renderProfile(); toast('Профиль создан');
+  });
+
+  function checkout() {
+    var names = Object.keys(cart);
+    if (!names.length) { toast('Корзина пока пустая'); return; }
+    var user = currentProfile();
+    if (!user) { openProfile(); switchProfileTab('login'); showProfileError('Войди или зарегистрируйся, чтобы сохранить заказ в профиле.'); return; }
+    var users = profileUsers();
+    var total = 0;
+    var items = names.map(function (name) { total += cart[name].qty * cart[name].price; return { name: name, qty: cart[name].qty, price: cart[name].price }; });
+    user.orders = user.orders || [];
+    user.orders.push({ date: new Date().toLocaleString('ru-RU'), items: items, total: total });
+    users = users.map(function (u) { return u.email === user.email ? user : u; });
+    saveProfileUsers(users); renderProfile(); document.getElementById('checkoutNote').hidden = false; toast('Заказ сохранён в профиле');
+  }
+
 </script>
 </body>
 </html>
